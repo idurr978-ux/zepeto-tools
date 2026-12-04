@@ -27,15 +27,31 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Find Android SDK Manager
+        shell: bash
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit)
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager tidak ditemukan"
+            find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f || true
+            exit 1
+          fi
+
+          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          echo "Ditemukan: $SDKMANAGER"
+
       - name: Install Android SDK packages
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses
+          yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract project
         run: |
-          unzip -q ZEPETO_TOOLS_starter_project.zip -d project
+          ZIP_FILE=$(find . -maxdepth 1 -iname "*.zip" -print -quit)
+          test -n "$ZIP_FILE"
+          mkdir project
+          unzip -q "$ZIP_FILE" -d project
 
       - name: Build APK
         run: |
@@ -47,3 +63,4 @@ jobs:
         with:
           name: ZEPETO-TOOLS-APK
           path: project/android/app/build/outputs/apk/debug/app-debug.apk
+          
